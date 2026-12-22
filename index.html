@@ -12,10 +12,12 @@
   <div class="cabinet">
     <header class="top">
       <h1 class="logo">SUBNET<span>RUSH</span></h1>
+      <button class="chip" id="btn-sound" type="button" aria-pressed="false">Sound: off</button>
       <dl class="hud" id="hud" hidden>
-        <div><dt>Score</dt><dd id="hud-score">0</dd></div>
+        <div id="hud-level-box"><dt>Level</dt><dd id="hud-level">1</dd></div>
+        <div><dt id="hud-score-label">Score</dt><dd id="hud-score">0</dd></div>
         <div><dt>Streak</dt><dd id="hud-streak">0</dd></div>
-        <div><dt>Lives</dt><dd id="hud-lives" aria-label="3 lives">♥♥♥</dd></div>
+        <div id="hud-lives-box"><dt>Lives</dt><dd id="hud-lives" aria-label="3 lives">♥♥♥</dd></div>
       </dl>
     </header>
 
@@ -23,17 +25,19 @@
       <!-- START -->
       <section class="screen" data-screen="start">
         <p class="boot">&gt; link up. 32 bits on the wire.</p>
-        <p class="lead">You get an IP address like <strong>192.168.10.77/26</strong>. Work out its
-          <strong>network address</strong>, <strong>broadcast address</strong> and
-          <strong>usable hosts</strong> before the clock runs out.</p>
+        <p class="lead">Learn IPv4 subnetting by playing. No experience needed: the game teaches you what
+          things like <strong>/26</strong> mean, then lets you practise until it sticks.</p>
         <ul class="rules">
-          <li>30 seconds per question</li>
-          <li>3 lives: a wrong answer or a timeout costs one</li>
-          <li>Miss one and the game pauses to show you exactly how it works</li>
+          <li>No timer. Take as long as you need.</li>
+          <li>3 lives: only a wrong answer costs one</li>
+          <li>Miss one and the game shows you exactly how to get it</li>
+          <li>5 levels, from easy /24 networks up to a mixed final round</li>
         </ul>
+        <p class="best" id="start-best" hidden></p>
         <div class="actions">
-          <button class="btn primary" id="btn-start" type="button">Start game</button>
-          <button class="btn" id="btn-learn" type="button">New to subnetting? Learn it first</button>
+          <button class="btn primary" id="btn-learn" type="button">Start here: learn the basics (5 min)</button>
+          <button class="btn" id="btn-start" type="button">Play the game</button>
+          <button class="btn" id="btn-practice" type="button">Practice mode: pick a prefix, no lives</button>
         </div>
         <p class="keys">Keyboard: <kbd>Tab</kbd> between boxes, <kbd>Enter</kbd> to submit, <kbd>H</kbd> for a hint.</p>
       </section>
@@ -44,22 +48,24 @@
 
         <article class="lesson" data-lesson>
           <h2 tabindex="-1">1. An IP address is just 32 switches</h2>
-          <p>An address like <strong>192.168.10.77</strong> is four numbers separated by dots. Each number is called an
-            <strong>octet</strong> and can be anything from 0 to 255.</p>
+          <p>Every device on a network has an <strong>IP address</strong>, like <strong>192.168.10.77</strong>. It is four numbers
+            separated by dots. Each number is called an <strong>octet</strong> and can be anything from 0 to 255.</p>
           <p>Why 255? Because each octet is really 8 on/off switches (<strong>bits</strong>), and 8 bits can count from 0 to 255.
             Four octets × 8 bits = 32 bits. Here is the same address the way a computer sees it:</p>
           <div class="bin" id="learn-plain-bits"></div>
+          <p>You won't have to read binary to play. It just helps to know it's there.</p>
         </article>
 
         <article class="lesson" data-lesson hidden>
-          <h2 tabindex="-1">2. The slash splits it in two</h2>
-          <p>The <strong>/26</strong> on the end is the <strong>prefix</strong>. It says: the first 26 bits name the
-            <span class="net">network</span> (think: the street), and the bits that are left name the
+          <h2 tabindex="-1">2. What the /26 means</h2>
+          <p>Addresses are grouped into <strong>subnets</strong>: small neighbourhoods of devices that can talk to each other directly.
+            The <strong>/26</strong> on the end of 192.168.10.77/26 is called the <strong>prefix</strong>, and it tells you how big the neighbourhood is.</p>
+          <p>It says: the first 26 bits name the <span class="net">network</span> (think: the street), and the bits that are left name the
             <span class="host">host</span> (the house on that street).</p>
           <div class="bin" id="learn-split-bits"></div>
-          <p>32 − 26 = <strong>6 host bits</strong>. A <strong>subnet mask</strong> is the very same split written as an
-            address: a 1 for every network bit, a 0 for every host bit. For /26 that comes out as
-            <strong id="learn-mask"></strong>.</p>
+          <p>32 − 26 = <strong>6 host bits</strong>. A bigger number after the slash means a longer street name and fewer houses.</p>
+          <p>A <strong>subnet mask</strong> is the very same split written as an address: a 1 for every network bit, a 0 for every host bit.
+            For /26 that comes out as <strong id="learn-mask"></strong>. Same information, two ways of writing it.</p>
         </article>
 
         <article class="lesson" data-lesson hidden>
@@ -72,6 +78,7 @@
           <p>Everything in between can be given to a device. So with 6 host bits you get 2<sup>6</sup> = 64 addresses,
             minus those 2 reserved ones = <strong>62 usable hosts</strong>.</p>
           <p class="formula">usable hosts = 2<sup>host bits</sup> − 2</p>
+          <p>Those are the three things the game asks for: network address, broadcast address, usable hosts.</p>
         </article>
 
         <article class="lesson" data-lesson hidden>
@@ -84,7 +91,8 @@
             <li><strong>Network</strong>: the block start at or just below your number. 77 sits between 64 and 128, so it's <strong>64</strong>.</li>
             <li><strong>Broadcast</strong>: one less than the next block start. 128 − 1 = <strong>127</strong>.</li>
           </ul>
-          <p>If the prefix is exactly /8, /16 or /24 it's even easier: the network octets stay put, the rest are 0 (network) or 255 (broadcast).</p>
+          <p>If the prefix is exactly /16 or /24 it's even easier: the network octets stay put, the rest are 0 (network) or 255 (broadcast).</p>
+          <p>For prefixes smaller than /24 the same trick happens in the 3rd octet, and the 4th octet is simply 0 (network) or 255 (broadcast).</p>
         </article>
 
         <article class="lesson" data-lesson hidden>
@@ -98,7 +106,8 @@
               <tbody></tbody>
             </table>
           </div>
-          <p>Stuck mid-game? Press <kbd>H</kbd> for a hint. It costs half the points, never a life.</p>
+          <p>Stuck mid-game? Press <kbd>H</kbd> for a hint. It costs half the points, never a life.
+            Level 1 starts gently, with one idea at a time.</p>
         </article>
 
         <div class="actions row">
@@ -107,40 +116,55 @@
         </div>
       </section>
 
+      <!-- PRACTICE SETUP -->
+      <section class="screen" data-screen="practice" hidden>
+        <h2 tabindex="-1" id="practice-title">Practice mode</h2>
+        <p>No lives and no score to lose. Pick a prefix and drill it for as long as you like.
+          Every miss comes with the full explanation.</p>
+        <div class="field">
+          <label for="practice-prefix">Prefix to practise</label>
+          <select id="practice-prefix"></select>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="btn-practice-go" type="button">Start practice</button>
+          <button class="btn" id="btn-practice-back" type="button">Back to menu</button>
+        </div>
+      </section>
+
       <!-- PLAY -->
       <section class="screen" data-screen="play" hidden>
-        <div class="timer" id="timer">
-          <div class="timer-track"><div class="timer-bar" id="timer-bar"></div></div>
-          <span class="timer-text" id="timer-text" aria-hidden="true">30</span>
-        </div>
-
-        <p class="prompt">Find the subnet for</p>
-        <div class="target" id="target" aria-live="polite"></div>
+        <p class="round-info" id="round-info"></p>
+        <p class="prompt" id="prompt">Find the subnet for</p>
+        <div class="target" id="target"></div>
+        <p class="target-help" id="target-help"></p>
+        <p class="coach" id="coach" hidden></p>
 
         <form id="answer-form" class="answers" novalidate autocomplete="off">
-          <div class="field">
-            <label for="in-network">Network address</label>
+          <div class="field" data-field="network">
+            <label for="in-network">Network address <span class="help">the first address in the block</span></label>
             <input id="in-network" type="text" inputmode="decimal" placeholder="0.0.0.0" maxlength="15"
               autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
           </div>
-          <div class="field">
-            <label for="in-broadcast">Broadcast address</label>
+          <div class="field" data-field="broadcast">
+            <label for="in-broadcast">Broadcast address <span class="help">the last address in the block</span></label>
             <input id="in-broadcast" type="text" inputmode="decimal" placeholder="0.0.0.0" maxlength="15"
               autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
           </div>
-          <div class="field">
-            <label for="in-hosts">Usable hosts</label>
+          <div class="field" data-field="hosts">
+            <label for="in-hosts">Usable hosts <span class="help">how many devices fit</span></label>
             <input id="in-hosts" type="text" inputmode="numeric" placeholder="0" maxlength="7"
               autocomplete="off" spellcheck="false" enterkeyhint="go">
           </div>
+          <div class="choices" id="choices" role="group" aria-labelledby="prompt" hidden></div>
           <div class="actions row">
-            <button class="btn primary" type="submit">Submit <span aria-hidden="true">⏎</span></button>
+            <button class="btn primary" type="submit" id="btn-submit">Submit <span aria-hidden="true">⏎</span></button>
             <button class="btn" type="button" id="btn-hint">Hint <kbd>H</kbd></button>
           </div>
         </form>
 
         <p class="form-msg" id="form-msg" role="status"></p>
         <ol class="hints" id="hints" aria-live="polite"></ol>
+        <p class="quit-row"><button class="link" type="button" id="btn-quit">End game</button></p>
         <div class="pop" id="pop" aria-hidden="true"></div>
       </section>
 
@@ -179,14 +203,33 @@
       <!-- GAME OVER -->
       <section class="screen" data-screen="over" hidden>
         <h2 class="over-title" tabindex="-1" id="over-title">Game over</h2>
+        <p class="new-best" id="over-best" hidden>New high score!</p>
         <dl class="results">
           <div><dt>Score</dt><dd id="over-score">0</dd></div>
           <div><dt>Best streak</dt><dd id="over-streak">0</dd></div>
+          <div><dt>Level reached</dt><dd id="over-level">1</dd></div>
         </dl>
+
+        <h3>Most-missed prefixes</h3>
+        <ul class="missed" id="over-missed"></ul>
+
         <div class="actions">
           <button class="btn primary" id="btn-again" type="button">Play again</button>
+          <button class="btn" id="btn-copy" type="button">Copy my score</button>
+          <button class="btn" id="btn-over-practice" type="button">Practise a prefix</button>
           <button class="btn" id="btn-over-learn" type="button">Review the lessons</button>
         </div>
+        <p class="form-msg good" id="copy-msg" role="status"></p>
+        <textarea class="copy-box" id="copy-box" rows="3" readonly hidden aria-label="Your score, ready to copy"></textarea>
+
+        <h3>High scores</h3>
+        <div class="table-wrap">
+          <table class="scores">
+            <thead><tr><th>#</th><th>Score</th><th>Level</th><th>Streak</th><th>Date</th></tr></thead>
+            <tbody id="over-scores"></tbody>
+          </table>
+        </div>
+        <p class="note" id="over-storage" hidden>This browser won't let the game save scores, so these last until you close the tab.</p>
       </section>
     </main>
 

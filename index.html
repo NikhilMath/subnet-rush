@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Subnet Rush: an arcade game that teaches IPv4 subnetting from zero. Built for CompTIA Network+ practice.">
+  <meta name="theme-color" content="#060a09">
+  <title>Subnet Rush</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="start">
+  <div class="cabinet">
+    <header class="top">
+      <h1 class="logo">SUBNET<span>RUSH</span></h1>
+      <dl class="hud" id="hud" hidden>
+        <div><dt>Score</dt><dd id="hud-score">0</dd></div>
+        <div><dt>Streak</dt><dd id="hud-streak">0</dd></div>
+        <div><dt>Lives</dt><dd id="hud-lives" aria-label="3 lives">♥♥♥</dd></div>
+      </dl>
+    </header>
+
+    <main>
+      <!-- START -->
+      <section class="screen" data-screen="start">
+        <p class="boot">&gt; link up. 32 bits on the wire.</p>
+        <p class="lead">You get an IP address like <strong>192.168.10.77/26</strong>. Work out its
+          <strong>network address</strong>, <strong>broadcast address</strong> and
+          <strong>usable hosts</strong> before the clock runs out.</p>
+        <ul class="rules">
+          <li>30 seconds per question</li>
+          <li>3 lives: a wrong answer or a timeout costs one</li>
+          <li>Miss one and the game pauses to show you exactly how it works</li>
+        </ul>
+        <div class="actions">
+          <button class="btn primary" id="btn-start" type="button">Start game</button>
+          <button class="btn" id="btn-learn" type="button">New to subnetting? Learn it first</button>
+        </div>
+        <p class="keys">Keyboard: <kbd>Tab</kbd> between boxes, <kbd>Enter</kbd> to submit, <kbd>H</kbd> for a hint.</p>
+      </section>
+
+      <!-- LEARN -->
+      <section class="screen" data-screen="learn" hidden>
+        <p class="step-count" id="learn-count">Lesson 1 of 5</p>
+
+        <article class="lesson" data-lesson>
+          <h2 tabindex="-1">1. An IP address is just 32 switches</h2>
+          <p>An address like <strong>192.168.10.77</strong> is four numbers separated by dots. Each number is called an
+            <strong>octet</strong> and can be anything from 0 to 255.</p>
+          <p>Why 255? Because each octet is really 8 on/off switches (<strong>bits</strong>), and 8 bits can count from 0 to 255.
+            Four octets × 8 bits = 32 bits. Here is the same address the way a computer sees it:</p>
+          <div class="bin" id="learn-plain-bits"></div>
+        </article>
+
+        <article class="lesson" data-lesson hidden>
+          <h2 tabindex="-1">2. The slash splits it in two</h2>
+          <p>The <strong>/26</strong> on the end is the <strong>prefix</strong>. It says: the first 26 bits name the
+            <span class="net">network</span> (think: the street), and the bits that are left name the
+            <span class="host">host</span> (the house on that street).</p>
+          <div class="bin" id="learn-split-bits"></div>
+          <p>32 − 26 = <strong>6 host bits</strong>. A <strong>subnet mask</strong> is the very same split written as an
+            address: a 1 for every network bit, a 0 for every host bit. For /26 that comes out as
+            <strong id="learn-mask"></strong>.</p>
+        </article>
+
+        <article class="lesson" data-lesson hidden>
+          <h2 tabindex="-1">3. Two addresses are reserved</h2>
+          <p>Every subnet is a run of addresses in a row. The first and last ones have special jobs:</p>
+          <ul>
+            <li><strong>Network address</strong>: host bits all 0. The first address. It is the name of the street itself.</li>
+            <li><strong>Broadcast address</strong>: host bits all 1. The last address. Send to it and every house on the street hears you.</li>
+          </ul>
+          <p>Everything in between can be given to a device. So with 6 host bits you get 2<sup>6</sup> = 64 addresses,
+            minus those 2 reserved ones = <strong>62 usable hosts</strong>.</p>
+          <p class="formula">usable hosts = 2<sup>host bits</sup> − 2</p>
+        </article>
+
+        <article class="lesson" data-lesson hidden>
+          <h2 tabindex="-1">4. The shortcut: block size</h2>
+          <p>You don't need binary to find the answers. Look at the mask and find the octet that isn't 255 or 0. For /26 the mask is
+            255.255.255.<strong>192</strong>, so it's the 4th octet.</p>
+          <p class="formula">block size = 256 − 192 = 64</p>
+          <p>That means subnets start every 64 numbers: <strong>0, 64, 128, 192</strong>.</p>
+          <ul>
+            <li><strong>Network</strong>: the block start at or just below your number. 77 sits between 64 and 128, so it's <strong>64</strong>.</li>
+            <li><strong>Broadcast</strong>: one less than the next block start. 128 − 1 = <strong>127</strong>.</li>
+          </ul>
+          <p>If the prefix is exactly /8, /16 or /24 it's even easier: the network octets stay put, the rest are 0 (network) or 255 (broadcast).</p>
+        </article>
+
+        <article class="lesson" data-lesson hidden>
+          <h2 tabindex="-1">5. Put it together</h2>
+          <p>The full method for <strong>192.168.10.77/26</strong>:</p>
+          <ol class="steps" id="learn-steps"></ol>
+          <h3>Cheat sheet</h3>
+          <div class="table-wrap">
+            <table class="cheat" id="learn-cheat">
+              <thead><tr><th>Prefix</th><th>Mask</th><th>Block size</th><th>Usable hosts</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p>Stuck mid-game? Press <kbd>H</kbd> for a hint. It costs half the points, never a life.</p>
+        </article>
+
+        <div class="actions row">
+          <button class="btn" id="btn-learn-back" type="button">Back</button>
+          <button class="btn primary" id="btn-learn-next" type="button">Next</button>
+        </div>
+      </section>
+
+      <!-- PLAY -->
+      <section class="screen" data-screen="play" hidden>
+        <div class="timer" id="timer">
+          <div class="timer-track"><div class="timer-bar" id="timer-bar"></div></div>
+          <span class="timer-text" id="timer-text" aria-hidden="true">30</span>
+        </div>
+
+        <p class="prompt">Find the subnet for</p>
+        <div class="target" id="target" aria-live="polite"></div>
+
+        <form id="answer-form" class="answers" novalidate autocomplete="off">
+          <div class="field">
+            <label for="in-network">Network address</label>
+            <input id="in-network" type="text" inputmode="decimal" placeholder="0.0.0.0" maxlength="15"
+              autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+          </div>
+          <div class="field">
+            <label for="in-broadcast">Broadcast address</label>
+            <input id="in-broadcast" type="text" inputmode="decimal" placeholder="0.0.0.0" maxlength="15"
+              autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+          </div>
+          <div class="field">
+            <label for="in-hosts">Usable hosts</label>
+            <input id="in-hosts" type="text" inputmode="numeric" placeholder="0" maxlength="7"
+              autocomplete="off" spellcheck="false" enterkeyhint="go">
+          </div>
+          <div class="actions row">
+            <button class="btn primary" type="submit">Submit <span aria-hidden="true">⏎</span></button>
+            <button class="btn" type="button" id="btn-hint">Hint <kbd>H</kbd></button>
+          </div>
+        </form>
+
+        <p class="form-msg" id="form-msg" role="status"></p>
+        <ol class="hints" id="hints" aria-live="polite"></ol>
+        <div class="pop" id="pop" aria-hidden="true"></div>
+      </section>
+
+      <!-- REVEAL (after a miss) -->
+      <section class="screen" data-screen="reveal" hidden>
+        <h2 class="miss-title" id="reveal-title">Not quite</h2>
+        <p class="reveal-target" id="reveal-target"></p>
+
+        <div class="table-wrap">
+          <table class="compare">
+            <thead><tr><th></th><th>You said</th><th>Answer</th></tr></thead>
+            <tbody id="reveal-rows"></tbody>
+          </table>
+        </div>
+
+        <dl class="facts">
+          <div><dt>Subnet mask</dt><dd id="reveal-mask"></dd></div>
+          <div><dt>Block size</dt><dd id="reveal-block"></dd></div>
+        </dl>
+
+        <div class="bin" id="reveal-bits"></div>
+
+        <h3>In short</h3>
+        <p id="reveal-explain"></p>
+
+        <details open>
+          <summary>Step by step</summary>
+          <ol class="steps" id="reveal-steps"></ol>
+        </details>
+
+        <div class="actions sticky">
+          <button class="btn primary" id="btn-continue" type="button">Continue <span aria-hidden="true">⏎</span></button>
+        </div>
+      </section>
+
+      <!-- GAME OVER -->
+      <section class="screen" data-screen="over" hidden>
+        <h2 class="over-title" tabindex="-1" id="over-title">Game over</h2>
+        <dl class="results">
+          <div><dt>Score</dt><dd id="over-score">0</dd></div>
+          <div><dt>Best streak</dt><dd id="over-streak">0</dd></div>
+        </dl>
+        <div class="actions">
+          <button class="btn primary" id="btn-again" type="button">Play again</button>
+          <button class="btn" id="btn-over-learn" type="button">Review the lessons</button>
+        </div>
+      </section>
+    </main>
+
+    <p class="sr-only" id="status" role="status" aria-live="assertive"></p>
+  </div>
+
+  <script src="subnet.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
